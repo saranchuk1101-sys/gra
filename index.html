@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Слідопитенята — Де чиї сліди? (Казка «Рукавичка»)</title>
+  <style>
+    :root {
+      --bg-snow: linear-gradient(180deg, #dbeafe 0%, #eff6ff 55%, #ffffff 100%);
+      --card-bg: #ffffff;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --accent: #f59e0b;
+      --success: #16a34a;
+      --error: #dc2626;
+      --text-main: #1e293b;
+      --text-sub: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      min-height: 100vh;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-snow);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Сніжинки на фоні */
+    .snowflake {
+      position: fixed;
+      top: -10%;
+      color: #93c5fd;
+      opacity: 0.75;
+      pointer-events: none;
+      animation: fall linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(115vh) rotate(360deg);
+      }
+    }
+
+    .game-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 740px;
+      background: var(--card-bg);
+      border-radius: 32px;
+      padding: 24px;
+      box-shadow: 0 20px 45px rgba(2, 132, 199, 0.16), 0 0 0 6px rgba(255, 255, 255, 0.85);
+      text-align: center;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .title-badge {
+      background: #e0f2fe;
+      color: var(--primary-dark);
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .score-board {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 1.2rem;
+      border: 2px solid #fde68a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .score-board.bump {
+      transform: scale(1.22);
+    }
+
+    /* Поле зі слідами на снігу */
+    .snow-field {
+      background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 3px dashed #7dd3fc;
+      border-radius: 24px;
+      padding: 20px 16px 22px;
+      margin-bottom: 22px;
+      position: relative;
+      box-shadow: inset 0 4px 12px rgba(14, 165, 233, 0.08);
+    }
+
+    .tracks-canvas {
+      background: radial-gradient(circle at 50% 50%, #ffffff 68%, #eff6ff 100%);
+      border-radius: 22px;
+      padding: 16px;
+      margin: 0 auto 16px;
+      width: 100%;
+      max-width: 580px;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.12), inset 0 2px 8px rgba(186, 230, 253, 0.55);
+      border: 3px solid #bae6fd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 195px;
+    }
+
+    .tracks-canvas svg {
+      width: 100%;
+      height: 175px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .track-step {
+      opacity: 0;
+      animation: stepAppear 0.45s ease forwards;
+    }
+
+    @keyframes stepAppear {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    .question-text {
+      font-size: 1.36rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 6px 0 14px;
+      line-height: 1.35;
+    }
+
+    .sound-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 10px 24px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 0 var(--primary-dark);
+      transition: all 0.15s;
+    }
+
+    .sound-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--primary-dark);
+    }
+
+    /* 4 картки звірят */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .animal-card {
+      background: #ffffff;
+      border: 4px solid #e2e8f0;
+      border-radius: 24px;
+      padding: 16px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 6px 0 #cbd5e1;
+      position: relative;
+    }
+
+    .animal-card:hover {
+      transform: translateY(-4px);
+      border-color: #38bdf8;
+      box-shadow: 0 10px 0 #7dd3fc;
+    }
+
+    .animal-card:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #cbd5e1;
+    }
+
+    .animal-emoji {
+      font-size: 4.4rem;
+      line-height: 1.1;
+      margin-bottom: 6px;
+      transition: transform 0.3s;
+    }
+
+    .animal-name {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .animal-card.correct {
+      background: #dcfce7;
+      border-color: var(--success);
+      box-shadow: 0 6px 0 #15803d;
+      animation: bounceSuccess 0.6s ease;
+    }
+
+    .animal-card.correct .animal-emoji {
+      transform: scale(1.22) rotate(6deg);
+    }
+
+    .animal-card.wrong {
+      background: #fee2e2;
+      border-color: var(--error);
+      box-shadow: 0 6px 0 #b91c1c;
+      animation: shakeError 0.45s ease;
+    }
+
+    @keyframes bounceSuccess {
+      0%, 100% { transform: scale(1); }
+      30% { transform: scale(1.08); }
+      60% { transform: scale(0.96); }
+    }
+
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    .feedback-banner {
+      margin-top: 16px;
+      min-height: 36px;
+      font-size: 1.28rem;
+      font-weight: 800;
+      color: var(--success);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.3s;
+    }
+
+    .feedback-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .feedback-banner.error-text {
+      color: var(--error);
+    }
+
+    /* Екран перемоги */
+    .win-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 10px;
+    }
+
+    .win-mitten {
+      font-size: 6rem;
+      animation: pulse 1.5s infinite;
+      margin-bottom: 10px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    .win-friends {
+      font-size: 2.5rem;
+      margin: 12px 0;
+      letter-spacing: 5px;
+    }
+
+    .restart-btn {
+      margin-top: 20px;
+      background: var(--success);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 16px 34px;
+      font-size: 1.3rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #15803d;
+      transition: all 0.15s;
+    }
+
+    .restart-btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #15803d;
+    }
+
+    /* Конфетті */
+    .confetti {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 100;
+      animation: confettiFall 2.2s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(90vh) rotate(720deg) scale(0.5); opacity: 0; }
+    }
+
+    @media (max-width: 480px) {
+      .question-text { font-size: 1.16rem; }
+      .animal-emoji { font-size: 3.6rem; }
+      .animal-name { font-size: 1.08rem; }
+      .game-container { padding: 16px; }
+      .tracks-canvas { min-height: 155px; }
+      .tracks-canvas svg { height: 140px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    <header>
+      <div class="title-badge">🧤 Слідопитенята: Де чиї сліди?</div>
+      <div class="score-board" id="scoreBoard">
+        <span>⭐</span>
+        <span id="scoreText">0 / 8</span>
+      </div>
+    </header>
+
+    <!-- Ігровий екран -->
+    <div id="quizScreen">
+      <div class="snow-field">
+        <div class="tracks-canvas" id="tracksCanvas" aria-label="Чотири великі відбитки слідів по центру"></div>
+        <div class="question-text" id="questionText">Завантаження...</div>
+        <button class="sound-btn" id="speakBtn" title="Послухати завдання">
+          🔊 Послухати підказку
+        </button>
+      </div>
+
+      <div class="options-grid" id="optionsGrid"></div>
+
+      <div class="feedback-banner" id="feedbackBanner"></div>
+    </div>
+
+    <!-- Фінальний екран -->
+    <div class="win-screen" id="winScreen">
+      <div class="win-mitten">🧤✨</div>
+      <h2 style="font-size: 1.8rem; margin: 0 0 8px; color: #0369a1;">Усі сліди розгадано!</h2>
+      <p style="font-size: 1.15rem; color: #475569; margin: 0 0 12px;">
+        Ти справжній слідопит! Усі звірята та песик розпізнані на снігу:
+      </p>
+      <div class="win-friends">🐭🐸🐰🦊🐺🐗🐻🐕</div>
+      <div class="score-board" style="font-size: 1.4rem; margin-top: 8px;">
+        🏆 Твій результат: <span id="finalScore">8 / 8</span>
+      </div>
+      <button class="restart-btn" id="restartBtn">🔄 Грати знову</button>
+    </div>
+  </div>
+
+  <script>
+    // Персонажі казки «Рукавичка»
+    const CHARACTERS = [
+      { id: 'mouse', name: 'Мишка-шкряботушка', emoji: '🐭' },
+      { id: 'frog', name: 'Жабка-скрекотушка', emoji: '🐸' },
+      { id: 'bunny', name: 'Зайчик-побігайчик', emoji: '🐰' },
+      { id: 'fox', name: 'Лисичка-сестричка', emoji: '🦊' },
+      { id: 'wolf', name: 'Вовчик-братик', emoji: '🐺' },
+      { id: 'boar', name: 'Кабан-іклан', emoji: '🐗' },
+      { id: 'bear', name: 'Ведмідь-набрідь', emoji: '🐻' },
+      { id: 'dog', name: 'Дідусева собачка', emoji: '🐕' }
+    ];
+
+    // Рівно 4 симетрично центровані великі відбитки у полі viewBox="0 0 520 160"
+    // Центр по горизонталі: 260 (симетричні пари: 80, 200, 320, 440)
+    // Центр по вертикалі: 80
+    const CENTER_POSITIONS = [80, 200, 320, 440];
+
+    const TRACK_SVGS = {
+      // 1. Мишка: 4 виразні лапки по центру + тоненький слід хвостика нижче
+      mouse: `
+        <svg viewBox="0 0 520 160">
+          <line x1="45" y1="126" x2="475" y2="126" stroke="#93c5fd" stroke-width="3.5" stroke-dasharray="10 6" stroke-linecap="round" class="track-step"/>
+          ${CENTER_POSITIONS.map((x, i) => `
+            <g transform="translate(${x}, 72) scale(1.55)" fill="#3b82f6" class="track-step" style="animation-delay:${i * 0.14}s">
+              <ellipse cx="0" cy="4" rx="5.5" ry="4.5"/>
+              <circle cx="-8" cy="-3.5" r="2.6"/>
+              <circle cx="-2.8" cy="-6.8" r="2.6"/>
+              <circle cx="2.8" cy="-6.8" r="2.6"/>
+              <circle cx="8" cy="-3.5" r="2.6"/>
+            </g>
+          `).join('')}
+        </svg>
+      `,
+
+      // 2. Жабка: 4 великі перетинчасті лапки точно по центру
+      frog: `
+        <svg viewBox="0 0 520 160">
+          ${CENTER_POSITIONS.map((x, i) => `
+            <g transform="translate(${x}, 84) scale(1.45)" stroke="#0284c7" stroke-width="4" stroke-linecap="round" fill="none" class="track-step" style="animation-delay:${i * 0.14}s">
+              <circle cx="0" cy="14" r="5.5" fill="#0284c7" stroke="none"/>
+              <path d="M 0 14 L -21 -16" />
+              <path d="M 0 14 L -7 -23" />
+              <path d="M 0 14 L 7 -23" />
+              <path d="M 0 14 L 21 -16" />
+              <path d="M -15 -7 Q -8 -12 -5 -13 Q 0 -15 5 -13 Q 8 -12 15 -7" stroke-width="2.8" />
+            </g>
+          `).join('')}
+        </svg>
+      `,
+
+      // 3. Зайчик: 4 великі довгі відбитки заячих лапок точно по центру
+      bunny: `
+        <svg viewBox="0 0 520 160">
+          ${CENTER_POSITIONS.map((x, i) => `
+            <g transform="translate(${x}, 82) scale(1.45)" fill="#2563eb" class="track-step" style="animation-delay:${i * 0.14}s">
+              <ellipse cx="0" cy="8" rx="10.5" ry="23" />
+              <circle cx="-7.5" cy="-19" r="3.2" />
+              <circle cx="-2.5" cy="-22" r="3.2" />
+              <circle cx="2.5" cy="-22" r="3.2" />
+              <circle cx="7.5" cy="-19" r="3.2" />
+            </g>
+          `).join('')}
+        </svg>
+      `,
+
+      // 4. Лисичка: 4 великі витончені відбитки точно по центральній лінії
+      fox: `
+        <svg viewBox="0 0 520 160">
+          <line x1="45" y1="80" x2="475" y2="80" stroke="#bae6fd" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>
+          ${CENTER_POSITIONS.map((x, i) => `
+            <g transform="translate(${x}, 80) scale(1.5)" fill="#1d4ed8" class="track-step" style="animation-delay:${i * 0.14}s">
+              <ellipse cx="0" cy="8" rx="9" ry="7.8"/>
+              <ellipse cx="-10.5" cy="-5" rx="3.6" ry="5.5"/>
+              <ellipse cx="-3.6" cy="-9.5" rx="3.6" ry="5.5"/>
+              <ellipse cx="3.6" cy="-9.5" rx="3.6" ry="5.5"/>
+              <ellipse cx="10.5" cy="-5" rx="3.6" ry="5.5"/>
+            </g>
+          `).join('')}
+        </svg>
+      `,
+
+      // 5. Вовчик: 4 великі хижі лапи з гострими кігтиками по центру
+      wolf: `
+        <svg viewBox="0 0 520 160">
+          ${CENTER_POSITIONS.map((x, i) => `
+            <g transform="translate(${x}, 84) scale(1.45)" fill="#1e40af" class="track-step" style="animation-delay:${i * 0.14}s">
+              <path d="M -13 12 Q -13 0 0 0 Q 13 0 13 12 Q 13 21 0 19 Q -13 21 -13 12 Z" />
+              <ellipse cx="-13" cy="-6" rx="4.4" ry="6.5"/>
+              <ellipse cx="-4.6" cy="-12" rx="4.4" ry="6.5"/>
+              <ellipse cx="4.6" cy="-12" rx="4.4" ry="6.5"/>
+              <ellipse cx="13" cy="-6" rx="4.4" ry="6.5"/>
+              <polygon points="-14,-13 -13,-20 -11,-13" />
+              <polygon points="-6,-19 -4.6,-26 -3,-19" />
+              <polygon points="3,-19 4.6,-26 6,-19" />
+              <polygon points="11,-13 13,-20 14,-13" />
+            </g>
+          `).join('')}
+        </svg>
+      `,
+
+      // 6. Кабан: 4 великі роздвоєні копитця з пасинками точно по центру
+      boar: `
+        <svg viewBox="0 0 520 160">
+          ${CENTER_POSITIONS.map((x, i) => `
+            <g transform="translate(${x}, 76) scale(1.5)" fill="#1e3a8a" class="track-step" style="animation-delay:${i * 0.14}s">
+              <path d="M -2.5 14 C -14 14, -15 -10, -2.5 -17 L -2.5 14 Z" />
+              <path d="M 2.5 14 C 14 14, 15 -10, 2.5 -17 L 2.5 14 Z" />
+              <circle cx="-13" cy="23" r="4.5" />
+              <circle cx="13" cy="23" r="4.5" />
+            </g>
+          `).join('')}
+        </svg>
+      `,
+
+      // 7. Ведмідь: 4 великі клишоногі стопи з 5 пальцями та кігтями по центру
+      bear: `
+        <svg viewBox="0 0 520 160">
+          ${CENTER_POSITIONS.map((x, i) => `
+            <g transform="translate(${x}, 86) scale(1.38)" fill="#172554" class="track-step" style="animation-delay:${i * 0.14}s">
+              <ellipse cx="0" cy="10" rx="20" ry="15" />
+              <circle cx="-18" cy="-8" r="4.8" />
+              <circle cx="-9" cy="-13" r="5.2" />
+              <circle cx="0" cy="-15" r="5.2" />
+              <circle cx="9" cy="-13" r="5.2" />
+              <circle cx="18" cy="-8" r="4.8" />
+              <line x1="-19" y1="-14" x2="-21" y2="-21" stroke="#172554" stroke-width="3" stroke-linecap="round"/>
+              <line x1="-9.5" y1="-19" x2="-10.5" y2="-26" stroke="#172554" stroke-width="3" stroke-linecap="round"/>
+              <line x1="0" y1="-21" x2="0" y2="-28" stroke="#172554" stroke-width="3" stroke-linecap="round"/>
+              <line x1="9.5" y1="-19" x2="10.5" y2="-26" stroke="#172554" stroke-width="3" stroke-linecap="round"/>
+              <line x1="19" y1="-14" x2="21" y2="-21" stroke="#172554" stroke-width="3" stroke-linecap="round"/>
+            </g>
+          `).join('')}
+        </svg>
+      `,
+
+      // 8. Дідусева собачка: 4 великі округлі лапки по центру
+      dog: `
+        <svg viewBox="0 0 520 160">
+          ${CENTER_POSITIONS.map((x, i) => `
+            <g transform="translate(${x}, 84) scale(1.5)" fill="#0369a1" class="track-step" style="animation-delay:${i * 0.14}s">
+              <circle cx="0" cy="8" r="11.5" />
+              <circle cx="-12.5" cy="-5" r="5" />
+              <circle cx="-4.8" cy="-11.5" r="5" />
+              <circle cx="4.8" cy="-11.5" r="5" />
+              <circle cx="12.5" cy="-5" r="5" />
+            </g>
+          `).join('')}
+        </svg>
+      `
+    };
+
+    // 8 запитань за сюжетом казки «Рукавичка»
+    const QUESTIONS = [
+      {
+        targetId: 'mouse',
+        text: 'Ось чотири крихітні відбитки лапок, а під ними — тоненький слід від хвостика. Чиї це сліди?',
+        speech: 'Ось чотири крихітні відбитки лапок, а під ними — тоненький слід від хвостика. Чиї це сліди?',
+        distractors: ['bear', 'boar', 'wolf']
+      },
+      {
+        targetId: 'frog',
+        text: 'Чотири відбитки з довгими пальчиками та перетинками ведуть від болота. Хто тут прострибав?',
+        speech: 'Чотири відбитки з довгими пальчиками та перетинками ведуть від болота. Хто тут прострибав?',
+        distractors: ['fox', 'bunny', 'bear']
+      },
+      {
+        targetId: 'bunny',
+        text: 'Чотири довгенькі відбитки лапок на снігу! Хто пристрибав до рукавички з-під кущика?',
+        speech: 'Чотири довгенькі відбитки лапок на снігу! Хто пристрибав до рукавички з-під кущика?',
+        distractors: ['wolf', 'boar', 'mouse']
+      },
+      {
+        targetId: 'fox',
+        text: 'Чотири витончені відбитки стоять рівненько на одній лінії. Хто це йшов до рукавички?',
+        speech: 'Чотири витончені відбитки стоять рівненько на одній лінії. Хто це йшов до рукавички?',
+        distractors: ['bear', 'frog', 'boar']
+      },
+      {
+        targetId: 'wolf',
+        text: 'Чотири великі відбитки лап із гострими кігтиками тягнуться з густого лісу. Чиї це сліди?',
+        speech: 'Чотири великі відбитки лап із гострими кігтиками тягнуться з густого лісу. Чиї це сліди?',
+        distractors: ['bunny', 'mouse', 'frog']
+      },
+      {
+        targetId: 'boar',
+        text: 'На снігу чітко видно чотири відбитки роздвоєних копитець. Хто це пробіг до рукавички?',
+        speech: 'На снігу чітко видно чотири відбитки роздвоєних копитець. Хто це пробіг до рукавички?',
+        distractors: ['fox', 'bear', 'bunny']
+      },
+      {
+        targetId: 'bear',
+        text: 'Чотири величезні широкі відбитки з п’ятьма пальцями та великими кігтями! Чиї це сліди?',
+        speech: 'Чотири величезні широкі відбитки з п’ятьма пальцями та великими кігтями! Чиї це сліди?',
+        distractors: ['mouse', 'frog', 'fox']
+      },
+      {
+        targetId: 'dog',
+        text: 'Чотири округлі лапки біжать попереду дідуся, щоб знайти загублену рукавичку! Чиї це сліди?',
+        speech: 'Чотири округлі лапки біжать попереду дідуся, щоб знайти загублену рукавичку! Чиї це сліди?',
+        distractors: ['boar', 'frog', 'bunny']
+      }
+    ];
+
+    const PRAISES = [
+      'Молодець! Правильно!',
+      'Чудово! Ти справжній слідопит!',
+      'Браво! Ти впізнав сліди!',
+      'Супер! Так тримати!',
+      'Ура! Точно в ціль!'
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let isLocked = false;
+
+    const quizScreen = document.getElementById('quizScreen');
+    const winScreen = document.getElementById('winScreen');
+    const scoreText = document.getElementById('scoreText');
+    const scoreBoard = document.getElementById('scoreBoard');
+    const tracksCanvas = document.getElementById('tracksCanvas');
+    const questionText = document.getElementById('questionText');
+    const optionsGrid = document.getElementById('optionsGrid');
+    const feedbackBanner = document.getElementById('feedbackBanner');
+    const speakBtn = document.getElementById('speakBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const finalScore = document.getElementById('finalScore');
+
+    function createSnowflakes() {
+      const flakes = ['❄️', '❅', '❆'];
+      for (let i = 0; i < 18; i++) {
+        const el = document.createElement('div');
+        el.className = 'snowflake';
+        el.textContent = flakes[i % flakes.length];
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.animationDuration = (6 + Math.random() * 8) + 's';
+        el.style.animationDelay = (-Math.random() * 10) + 's';
+        el.style.fontSize = (0.9 + Math.random() * 1.1) + 'rem';
+        document.body.appendChild(el);
+      }
+    }
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(type) {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'success') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.12);
+        osc.frequency.setValueAtTime(783.99, now + 0.24);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      } else {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(160, now + 0.25);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'uk-UA';
+      utterance.rate = 0.95;
+      utterance.pitch = 1.15;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function spawnConfetti() {
+      const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6'];
+      for (let i = 0; i < 28; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = (20 + Math.random() * 60) + 'vw';
+        c.style.top = '30vh';
+        c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        c.style.animationDuration = (1.2 + Math.random() * 1.2) + 's';
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 2500);
+      }
+    }
+
+    function shuffle(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function renderQuestion() {
+      isLocked = false;
+      feedbackBanner.className = 'feedback-banner';
+      feedbackBanner.textContent = '';
+
+      const q = QUESTIONS[currentIndex];
+      tracksCanvas.innerHTML = TRACK_SVGS[q.targetId];
+      questionText.textContent = q.text;
+      scoreText.textContent = `${score} / ${QUESTIONS.length}`;
+
+      const optionIds = shuffle([q.targetId, ...q.distractors]);
+      optionsGrid.innerHTML = '';
+
+      optionIds.forEach(id => {
+        const char = CHARACTERS.find(c => c.id === id);
+        const btn = document.createElement('button');
+        btn.className = 'animal-card';
+        btn.innerHTML = `
+          <div class="animal-emoji">${char.emoji}</div>
+          <div class="animal-name">${char.name}</div>
+        `;
+        btn.onclick = () => handleAnswer(btn, char.id === q.targetId, char.name);
+        optionsGrid.appendChild(btn);
+      });
+
+      setTimeout(() => speakText(q.speech), 300);
+    }
+
+    function handleAnswer(cardEl, isCorrect, charName) {
+      if (isLocked) return;
+
+      if (isCorrect) {
+        isLocked = true;
+        score++;
+        scoreText.textContent = `${score} / ${QUESTIONS.length}`;
+        scoreBoard.classList.add('bump');
+        setTimeout(() => scoreBoard.classList.remove('bump'), 350);
+
+        cardEl.classList.add('correct');
+        playTone('success');
+        spawnConfetti();
+
+        const praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+        feedbackBanner.textContent = `🎉 ${praise}`;
+        feedbackBanner.className = 'feedback-banner show';
+        speakText(`${praise} Це сліди, які залишила ${charName}!`);
+
+        setTimeout(() => {
+          currentIndex++;
+          if (currentIndex < QUESTIONS.length) {
+            renderQuestion();
+          } else {
+            showWinScreen();
+          }
+        }, 2400);
+      } else {
+        cardEl.classList.add('wrong');
+        playTone('error');
+        feedbackBanner.textContent = '🤔 Спробуй ще раз! Уважно розглянь чотири відбитки.';
+        feedbackBanner.className = 'feedback-banner show error-text';
+        speakText('Ой, це не ті сліди. Спробуй ще раз!');
+        setTimeout(() => cardEl.classList.remove('wrong'), 500);
+      }
+    }
+
+    function showWinScreen() {
+      quizScreen.style.display = 'none';
+      winScreen.style.display = 'flex';
+      finalScore.textContent = `${score} / ${QUESTIONS.length}`;
+      spawnConfetti();
+      speakText('Ура! Усі сліди розгадано! Ти справжній слідопит!');
+    }
+
+    speakBtn.addEventListener('click', () => {
+      speakText(QUESTIONS[currentIndex].speech);
+    });
+
+    restartBtn.addEventListener('click', () => {
+      currentIndex = 0;
+      score = 0;
+      winScreen.style.display = 'none';
+      quizScreen.style.display = 'block';
+      renderQuestion();
+    });
+
+    createSnowflakes();
+    renderQuestion();
+  </script>
+</body>
+</html>
